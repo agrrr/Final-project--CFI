@@ -53,7 +53,7 @@ Final-project--CFI/
 ### Prerequisites
 - Python 3.7+
 - MATLAB (R2019b or later recommended)
-- An 8051/ADuC-compatible assembler (for the embedded target)
+- ARM GCC cross-toolchain (arm-linux-gnueabihf) with objdump, targeting ARMv7 (simulated in QEMU)
 
 ### Running the Python Component
 
