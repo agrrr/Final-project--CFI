@@ -50,7 +50,7 @@ Final-project--CFI/
 
 ---
 
-## 📊 Interactive Dashboard
+## 📊 Interactive Dashboard ||  https://agrrr.github.io/Final-project--CFI/
 
 The `docs/` folder holds a static dashboard for the SHA benchmark:
 
