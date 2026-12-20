@@ -58,6 +58,7 @@ The `docs/` folder holds a static dashboard for the SHA benchmark:
 - **Play mode:** watch each instruction word reach the CPU and the checker in parallel. In "all flows" mode the run forks at every conditional branch and checks every legal path: 48 blocks and all 55 block entrances, with no false alarms. A fault can be injected into any block to see the flag raised.
 - **Attack lab:** inject a fault (bit flips, burst, substituted or skipped instruction, illegal jump, or a crafted multiple of g(x)) and watch the CRC checker recompute the signature word by word in the browser.
 - **Detection rates:** 20,000 simulated runs per fault type, plus every illegal jump between blocks.
+- **15 MiBench programs:** the benchmarks from the project book, recompiled from source with the ARM GCC toolchain (4,076 blocks in total). Pick a program and function at the top of the page; every view follows the choice.
 - **Design choices:** block sizes before and after splitting, the generator polynomial, and protected-memory cost.
 
 The data is rebuilt by `tools/`, a Python port of the MATLAB signature, simulator and attacker code. It checks every signature and update value against `matlab/part1_compile/sha_flow_compiled.csv` before writing anything.
@@ -65,6 +66,12 @@ The data is rebuilt by `tools/`, a Python port of the MATLAB signature, simulato
 ```bash
 python3 tools/build_data.py . docs/data.json   # rebuild the data
 python3 -m http.server -d docs 8000            # open http://localhost:8000
+```
+
+To recompile the MiBench programs (needs `arm-linux-gnueabihf-gcc` and a checkout of [MiBench](https://github.com/embecosm/mibench)):
+
+```bash
+tools/compile_mibench.sh <path-to-mibench> build/   # writes docs/bench/*.json
 ```
 
 ---

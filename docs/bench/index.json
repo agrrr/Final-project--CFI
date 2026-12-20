@@ -1,0 +1,268 @@
+{
+ "compiler": "arm-linux-gnueabihf-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+ "programs": [
+  {
+   "program": "adpcm",
+   "functions": 2,
+   "blocks": 57,
+   "blocksBefore": 53,
+   "avgBlockBits": 117.7,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    2147,
+    2147
+   ],
+   "faultRuns": 6840,
+   "faultDetected": 6840,
+   "largest": "adpcm_coder",
+   "file": "bench/adpcm.json"
+  },
+  {
+   "program": "basicmath",
+   "functions": 1,
+   "blocks": 81,
+   "blocksBefore": 70,
+   "avgBlockBits": 147.2,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    7508,
+    7508
+   ],
+   "faultRuns": 9720,
+   "faultDetected": 9720,
+   "largest": "main",
+   "file": "bench/basicmath.json"
+  },
+  {
+   "program": "bf",
+   "functions": 1,
+   "blocks": 63,
+   "blocksBefore": 55,
+   "avgBlockBits": 148.4,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    5046,
+    5055
+   ],
+   "faultRuns": 7560,
+   "faultDetected": 7560,
+   "largest": "main",
+   "file": "bench/bf.json"
+  },
+  {
+   "program": "bitcnts",
+   "functions": 2,
+   "blocks": 30,
+   "blocksBefore": 28,
+   "avgBlockBits": 120.0,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    738,
+    739
+   ],
+   "faultRuns": 3800,
+   "faultDetected": 3800,
+   "largest": "main",
+   "file": "bench/bitcnts.json"
+  },
+  {
+   "program": "blowfish",
+   "functions": 1,
+   "blocks": 69,
+   "blocksBefore": 4,
+   "avgBlockBits": 4260.0,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    4760,
+    4760
+   ],
+   "faultRuns": 8280,
+   "faultDetected": 8280,
+   "largest": "BF_encrypt",
+   "file": "bench/blowfish.json"
+  },
+  {
+   "program": "crc_32",
+   "functions": 4,
+   "blocks": 31,
+   "blocksBefore": 28,
+   "avgBlockBits": 112.0,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    366,
+    367
+   ],
+   "faultRuns": 4360,
+   "faultDetected": 4360,
+   "largest": "crc32file",
+   "file": "bench/crc_32.json"
+  },
+  {
+   "program": "dijkstra",
+   "functions": 6,
+   "blocks": 71,
+   "blocksBefore": 63,
+   "avgBlockBits": 134.6,
+   "conflicts": 1,
+   "conflictFunctions": [
+    "dijkstra"
+   ],
+   "jump": [
+    1578,
+    1579
+   ],
+   "faultRuns": 9480,
+   "faultDetected": 9480,
+   "largest": "dijkstra",
+   "file": "bench/dijkstra.json"
+  },
+  {
+   "program": "fftmisc",
+   "functions": 4,
+   "blocks": 25,
+   "blocksBefore": 25,
+   "avgBlockBits": 98.6,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    176,
+    176
+   ],
+   "faultRuns": 3400,
+   "faultDetected": 3400,
+   "largest": "NumberOfBitsNeeded",
+   "file": "bench/fftmisc.json"
+  },
+  {
+   "program": "lame",
+   "functions": 12,
+   "blocks": 647,
+   "blocksBefore": 484,
+   "avgBlockBits": 190.9,
+   "conflicts": 3,
+   "conflictFunctions": [
+    "lame_encode_frame",
+    "lame_encode_buffer_interleaved",
+    "lame_encode_buffer"
+   ],
+   "jump": [
+    108766,
+    108772
+   ],
+   "faultRuns": 59160,
+   "faultDetected": 59160,
+   "largest": "lame_init_params",
+   "file": "bench/lame.json"
+  },
+  {
+   "program": "patricia",
+   "functions": 6,
+   "blocks": 150,
+   "blocksBefore": 149,
+   "avgBlockBits": 86.8,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    8698,
+    8705
+   ],
+   "faultRuns": 18640,
+   "faultDetected": 18640,
+   "largest": "pat_remove",
+   "file": "bench/patricia.json"
+  },
+  {
+   "program": "pbmsrch_small",
+   "functions": 3,
+   "blocks": 46,
+   "blocksBefore": 41,
+   "avgBlockBits": 118.6,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    877,
+    879
+   ],
+   "faultRuns": 5520,
+   "faultDetected": 5520,
+   "largest": "main",
+   "file": "bench/pbmsrch_small.json"
+  },
+  {
+   "program": "pgp",
+   "functions": 17,
+   "blocks": 1396,
+   "blocksBefore": 1324,
+   "avgBlockBits": 115.6,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    599799,
+    599857
+   ],
+   "faultRuns": 73480,
+   "faultDetected": 73480,
+   "largest": "main",
+   "file": "bench/pgp.json"
+  },
+  {
+   "program": "qsort",
+   "functions": 2,
+   "blocks": 36,
+   "blocksBefore": 25,
+   "avgBlockBits": 209.9,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    997,
+    998
+   ],
+   "faultRuns": 4320,
+   "faultDetected": 4320,
+   "largest": "main",
+   "file": "bench/qsort.json"
+  },
+  {
+   "program": "sha",
+   "functions": 7,
+   "blocks": 113,
+   "blocksBefore": 60,
+   "avgBlockBits": 338.1,
+   "conflicts": 0,
+   "conflictFunctions": [],
+   "jump": [
+    5193,
+    5193
+   ],
+   "faultRuns": 14440,
+   "faultDetected": 14440,
+   "largest": "sha_transform",
+   "file": "bench/sha.json"
+  },
+  {
+   "program": "susan",
+   "functions": 19,
+   "blocks": 1261,
+   "blocksBefore": 692,
+   "avgBlockBits": 319.8,
+   "conflicts": 1,
+   "conflictFunctions": [
+    "susan_smoothing"
+   ],
+   "jump": [
+    228345,
+    228386
+   ],
+   "faultRuns": 107160,
+   "faultDetected": 107160,
+   "largest": "susan_corners",
+   "file": "bench/susan.json"
+  }
+ ]
+}

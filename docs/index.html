@@ -112,6 +112,11 @@ section > .lead { color: var(--text-secondary); margin: 0 0 14px; max-width: 820
 .log div { padding: 1px 0; }
 .log .ok { color: var(--good); } .log .bad { color: var(--critical); font-weight: 700; } .log .fk { color: var(--series-2); }
 input[type=range] { width: 120px; }
+.picker { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 20px; }
+.picker label { display: flex; flex-direction: column; font-size: 12px; color: var(--text-secondary); gap: 3px; }
+.picker select { min-width: 220px; max-width: 100%; }
+.picker .note { font-size: 13px; color: var(--text-secondary); flex: 1 1 260px; }
+.findings li { margin: 6px 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 4px 8px; }
 .legend i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 5px;
   background: var(--surface-2); border: 1px solid var(--border); }
@@ -172,8 +177,14 @@ footer { margin-top: 44px; color: var(--text-muted); font-size: 13px; }
 <header>
   <h1>CCFI: Code and Control Flow Integrity</h1>
   <p class="sub">A small hardware add-on that listens to the instruction stream of an embedded CPU, computes a CRC signature for every basic block in real time, and compares it with a signature computed offline. If code was changed, or execution jumped somewhere it shouldn't, the signatures differ and the module raises a flag to the CPU.</p>
-  <div class="meta">B.Sc. final project, Faculty of Engineering, Bar-Ilan University · Avihay Grigiac and Itai Riven · Validated in simulation (ARMv7 Thumb-2 on QEMU) · Benchmark shown: <span id="prog">sha.s</span></div>
+  <div class="meta">B.Sc. final project, Faculty of Engineering, Bar-Ilan University · Avihay Grigiac and Itai Riven · Validated in simulation (ARMv7 Thumb-2 on QEMU)</div>
 </header>
+
+<div class="card picker">
+  <label>Program<select id="selProg"></select></label>
+  <label>Function<select id="selFn"></select></label>
+  <div class="note" id="progNote"></div>
+</div>
 
 <div class="tiles" id="tiles"></div>
 
@@ -204,7 +215,7 @@ footer { margin-top: 44px; color: var(--text-muted); font-size: 13px; }
 
 <section>
   <h2>Control-flow graph explorer</h2>
-  <p class="lead">The 48 basic blocks of <span class="m">sha_transform</span> after splitting, in program order. Arcs on the right are taken branches and jumps, most of them loop back-edges. Select a block to see its instructions and signatures.</p>
+  <p class="lead"><span id="cfgLead"></span> In program order. Arcs on the right are taken branches and jumps, most of them loop back-edges. Select a block to see its instructions and signatures.</p>
   <div class="explorer">
     <div class="card cfgbox">
       <div class="legend"><span><i></i>Basic block</span><span><i class="c"></i>Ends in a conditional branch</span><span><i class="u"></i>Has an update value</span></div>
@@ -299,6 +310,22 @@ footer { margin-top: 44px; color: var(--text-muted); font-size: 13px; }
 </section>
 
 <section>
+  <h2>Across 15 MiBench programs</h2>
+  <p class="lead" id="ovLead"></p>
+  <div class="grid2">
+    <div class="card">
+      <h3 class="bt">Average basic block before splitting</h3>
+      <svg class="chart" id="ovChart" role="img" aria-label="Average basic block size per program"></svg>
+      <details><summary>Show as a table</summary><table id="ovTable"></table></details>
+    </div>
+    <div class="card">
+      <h3 class="bt">What recompiling showed</h3>
+      <ul class="findings small" id="ovFind"></ul>
+    </div>
+  </div>
+</section>
+
+<section>
   <div class="card callout">
     <h3 class="bt">Known limit, by design</h3>
     <p class="small" style="margin:6px 0 0">CRC is linear. An error that is an exact multiple of g(x) leaves the signature unchanged, so it is never detected (see the crafted-error row above). A random error slips through with probability about 2<sup>-16</sup>, but an attacker who knows g can build one on purpose. The guarantee holds under the stated attacker model: up to 3 flipped bits, or a burst of up to 16 bits, per block. Nonlinear robust codes are the natural next step to close this gap.</p>
@@ -332,7 +359,56 @@ function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block";
   tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; }
 function hideTip() { tip.style.display = "none"; }
 
-fetch("data.json").then((r) => r.json()).then((data) => { D = data; B = data.blocks; init(); });
+let IDX = null, VIEW = null, ENTRIES = 55;
+const cache = {};
+Promise.all([
+  fetch("data.json").then((r) => r.json()),
+  fetch("bench/index.json").then((r) => r.json()).catch(() => null),
+]).then(([data, idx]) => { D = data; B = data.blocks; IDX = idx; init(); });
+
+const ORIGINAL = "sha-2020";
+function originalView() {
+  return { key: ORIGINAL, label: "sha, original 2020 project files", stats: D.stats, sizesBefore: D.sizesBefore, sizesAfter: D.sizesAfter,
+    memory: D.memory, functions: [{ name: "sha_transform", blocks: D.blocks, entries: 55, conflicts: [] }], original: true };
+}
+async function loadProgram(key) {
+  if (key === ORIGINAL) VIEW = originalView();
+  else {
+    const meta = IDX.programs.find((p) => p.program === key);
+    if (!cache[key]) cache[key] = await fetch(meta.file).then((r) => r.json());
+    const d = cache[key];
+    VIEW = { key, label: key, stats: d.stats, sizesBefore: d.sizesBefore, sizesAfter: d.sizesAfter, memory: d.memory, functions: d.functions, original: false };
+  }
+  $("selFn").innerHTML = VIEW.functions.map((f, i) => `<option value="${i}">${esc(f.name)} · ${f.blocks.length} blocks</option>`).join("");
+  $("progNote").textContent = VIEW.original
+    ? "The SHA benchmark exactly as in the project, from the files in the repo. Signatures match the MATLAB output."
+    : `Recompiled from the MiBench source with ${IDX.compiler.replace(/^arm-linux-gnueabihf-gcc\s*/, "GCC ").replace(/\(.*?\)\s*/, "")}, then built with this repo's Python tools. The book used an older GCC, so block counts differ from its figure.`;
+  const st = Object.fromEntries(VIEW.stats.map((x) => [x.key, x]));
+  drawRates(st); drawSizes(); drawMem();
+  setFunction(0);
+}
+function setFunction(i) {
+  pause();
+  const f = VIEW.functions[i];
+  B = f.blocks; ENTRIES = f.entries;
+  const conf = f.conflicts && f.conflicts.length;
+  $("cfgLead").innerHTML = `The ${B.length} basic blocks of <span class="m">${esc(f.name)}</span> after splitting. Arcs on the right are taken branches and jumps, most of them loop back-edges. Select a block to see its instructions and signatures.` + (conf ? ` <b>This function has ${conf} edge${conf > 1 ? "s" : ""} the update scheme can't cover (see "What recompiling showed").</b>` : "");
+  const m = VIEW.memory, st = Object.fromEntries(VIEW.stats.map((x) => [x.key, x]));
+  const small = ["weight", "burst"].reduce((a, k) => [a[0] + st[k].detected, a[1] + st[k].trials], [0, 0]);
+  $("tiles").innerHTML = [
+    [B.length, "basic blocks in " + f.name],
+    ["16-bit CRC", "Hamming distance " + D.d + ", g = " + D.poly],
+    [fmtPct(100 * small[0] / small[1]), "of faults up to 3 bits or a 16-bit burst detected"],
+    [m.flexBits.toLocaleString() + " bits", "protected memory for " + (VIEW.original ? "sha_transform" : "the whole program") + ", " + Math.round(100 * (1 - m.flexBits / m.fixedBits)) + "% less than fixed entries"],
+  ].map(([v, l]) => `<div class="tile"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
+  drawCFG($("cfg"), "ah", true); showBlock(1);
+  const opts = B.map((b) => `<option value="${b.num}">B${b.num}  ${esc(shortLabel(b))}</option>`).join("");
+  $("aBlock").innerHTML = opts; $("aFrom").innerHTML = opts;
+  $("aOut").innerHTML = "Pick a block and an attack, then press Inject.";
+  playFunction();
+}
+function fmtPct(p) { return p === 100 ? "100%" : p.toFixed(p > 99.9 ? 3 : 1) + "%"; }
+function shortLabel(b) { const s = b.startBy || "(split)"; return s.includes("+") ? "+" + s.split("+").pop() : s; }
 
 const ATTACK_NAMES = {
   weight: "Flip 1 to 3 bits", burst: "Burst error, up to 16 bits", subst: "Replace one instruction word",
@@ -341,24 +417,18 @@ const ATTACK_NAMES = {
 };
 
 function init() {
-  $("prog").textContent = D.program;
   $("verified").textContent = D.verified;
   $("seed").textContent = D.seed;
-  const st = Object.fromEntries(D.stats.map((s) => [s.key, s]));
-  const saved = 100 * (1 - D.memory.flexBits / D.memory.fixedBits);
-  $("tiles").innerHTML = [
-    [D.blocks.length, "basic blocks in sha_transform"],
-    ["16-bit CRC", "Hamming distance " + D.d + ", g = " + D.poly],
-    ["100%", "of faults up to 3 bits or a 16-bit burst detected"],
-    [D.memory.flexBits + " bits", "protected memory, " + Math.round(saved) + "% less than fixed entries"],
-  ].map(([v, l]) => `<div class="tile"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
-  drawCFG($("cfg"), "ah", true); showBlock(1); initPlay();
-  const opts = B.map((b) => `<option value="${b.num}">B${b.num}  ${esc(b.startBy || "(split)")}</option>`).join("");
-  $("aBlock").innerHTML = opts; $("aFrom").innerHTML = opts;
+  const progs = [`<option value="${ORIGINAL}">sha · original project files</option>`]
+    .concat(IDX ? IDX.programs.map((p) => `<option value="${esc(p.program)}">${esc(p.program)} · recompiled</option>`) : []);
+  $("selProg").innerHTML = progs.join("");
+  $("selProg").onchange = () => loadProgram($("selProg").value);
+  $("selFn").onchange = () => setFunction(+$("selFn").value);
+  initPlay(); drawPoly(); drawOverview();
+  loadProgram(ORIGINAL);
   $("aType").onchange = () => { $("aFromWrap").style.display = $("aType").value === "jump" ? "" : "none"; if ($("aType").value === "jump") pickFrom(); };
   $("aBlock").onchange = () => { showBlock(+$("aBlock").value, true); if ($("aType").value === "jump") pickFrom(); };
   $("aGo").onclick = runAttack;
-  drawRates(st); drawSizes(); drawPoly(); drawMem();
 }
 
 // ---------------------------------------------------------------- CFG
@@ -374,7 +444,7 @@ function drawCFG(svg, mid, clickable) {
   arcs.forEach((a) => {
     const lo = Math.min(a.from, a.to), hi = Math.max(a.from, a.to);
     let lane = 0;
-    while ((lanes[lane] || []).some(([l, h]) => !(hi < l || lo > h))) lane++;
+    while (lane < 18 && (lanes[lane] || []).some(([l, h]) => !(hi < l || lo > h))) lane++;
     (lanes[lane] = lanes[lane] || []).push([lo, hi]); a.lane = lane;
   });
   const laneW = 11, width = X + W + 14 + lanes.length * laneW + 10;
@@ -392,7 +462,7 @@ function drawCFG(svg, mid, clickable) {
     s += `<path class="edge" data-a="${a.from}" data-b="${a.to}" marker-end="url(#${mid})" d="M${x0},${y(a.from)} C${xl},${y(a.from)} ${xl},${y(a.from)} ${xl},${(y(a.from) + y(a.to)) / 2} S${xl},${y(a.to)} ${x0 + 2},${y(a.to)}"/>`;
   });
   B.forEach((b) => {
-    const lbl = b.startBy ? b.startBy.replace(/^(ble|beq|b)->/, "") : "";
+    const lbl = shortLabel(b).replace(/^\(split\)$/, "").replace(/^(ble|beq|b)->/, "");
     s += `<g class="node${b.cond ? " cond" : ""}" data-n="${b.num}" tabindex="0" role="button" aria-label="Block ${b.num}">
       <rect x="${X}" y="${y(b.num) - 9}" width="${W}" height="18" rx="4"/>
       <text x="${X + 6}" y="${y(b.num) + 4}">B${b.num}</text>
@@ -490,20 +560,23 @@ function createEngine(B, mode, faultBlock, rand) {
 
 let P = null, timer = null;
 const wordInfo = {};
-function initPlay() {
+function playFunction() {
   drawCFG($("pcfg"), "ahp", false);
+  for (const k in wordInfo) delete wordInfo[k];
   B.forEach((b) => {
     const m = [];
     b.insts.forEach((ins) => { const i = ins.addr / 2 + 1 - b.start; for (let h = 0; h < ins.halfwords; h++) m[i + h] = { ...ins, half: h + 1 }; });
     wordInfo[b.num] = m;
   });
   $("pFault").innerHTML = `<option value="0">None</option>` + B.map((b) => `<option value="${b.num}">Flip 2 bits in B${b.num}</option>`).join("");
+  resetPlay();
+}
+function initPlay() {
   $("pPlay").onclick = () => (timer ? pause() : play());
   $("pStep").onclick = () => { pause(); if (!P) resetPlay(); tickOnce(); };
   $("pReset").onclick = () => { pause(); resetPlay(); };
   $("pEnd").onclick = () => { pause(); if (!P || P.st.done) resetPlay(); let k = 0; while (!P.st.done && k++ < 200000) tickOnce(); };
   $("pMode").onchange = $("pFault").onchange = () => { pause(); resetPlay(); };
-  resetPlay();
 }
 function resetPlay() {
   P = createEngine(B, $("pMode").value, +$("pFault").value, Math.random);
@@ -521,7 +594,7 @@ function setFlag(cls, txt) { const f = $("pFlag"); f.className = "flag" + (cls ?
 function log(html, cls) { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; const L = $("pLog"); L.appendChild(d); L.scrollTop = L.scrollHeight; }
 function node(bb) { return document.querySelector(`#pcfg .node[data-n="${bb}"]`); }
 function edge(a, b) { return document.querySelector(`#pcfg .edge[data-a="${a}"][data-b="${b}"]`); }
-function counters() { const s = P.st; $("cBlocks").textContent = s.blocks; $("cWords").textContent = s.words; $("cForks").textContent = `${s.forks} / ${P.waiting}`; $("cEdges").textContent = `${P.edges.size} / 55`; }
+function counters() { const s = P.st; $("cBlocks").textContent = s.blocks; $("cWords").textContent = s.words; $("cForks").textContent = `${s.forks} / ${P.waiting}`; $("cEdges").textContent = `${P.edges.size} / ${ENTRIES}`; }
 function pulse(id) { const w = $(id); w.style.setProperty("--dur", Math.min(delay(), 400) / 1000 + "s"); w.classList.remove("go"); void w.offsetWidth; w.classList.add("go"); }
 function tickOnce() {
   const ev = P.step();
@@ -540,7 +613,8 @@ function tickOnce() {
   } else if (ev.kind === "flag") {
     node(ev.bb).classList.remove("run"); node(ev.bb).classList.add("bad");
     setFlag("bad", "✗ FLAG to CPU");
-    log(`B${ev.bb}: computed ${hex4(ev.sig)} ≠ stored ${ev.expected}. Flag raised, this flow is blocked.`, "bad");
+    const fa = +$("pFault").value !== ev.bb;
+    log(`B${ev.bb}: computed ${hex4(ev.sig)} ≠ stored ${ev.expected}. Flag raised, this flow is blocked.` + (fa ? " No fault was injected here: this is a false alarm, because this edge needs an update value on the not-taken side, which the scheme doesn't have." : ""), "bad");
   } else if (ev.kind === "check") {
     node(ev.bb).classList.remove("run"); node(ev.bb).classList.add("ok");
     setFlag("ok", "✓ match");
@@ -556,7 +630,12 @@ function tickOnce() {
   if (P.st.done && ev.kind !== "done") {
     pause();
     const s = P.st;
-    if ($("pMode").value === "all") log(s.flags ? `Done. The fault was caught; ${P.edges.size} of 55 entries were reached before and around it.` : `Done. Every flow checked: ${s.blocks} blocks, all ${P.edges.size} entries (54 edges plus the function entry), ${s.forks} forks. No false alarms.`, s.flags ? "bad" : "ok");
+    if ($("pMode").value === "all") {
+      const injected = +$("pFault").value > 0;
+      if (s.flags && injected) log(`Done. The fault was caught. ${P.edges.size} of ${ENTRIES} entries were reached around it${s.flags > 1 ? `, with ${s.flags - 1} more flag(s) on other flows` : ""}.`, "bad");
+      else if (s.flags) log(`Done. ${s.blocks} blocks checked, ${s.flags} false alarm(s) on legal paths: see "What recompiling showed".`, "bad");
+      else log(`Done. Every flow checked: ${s.blocks} blocks, ${P.edges.size} of ${ENTRIES} entries (edges plus the function entry), ${s.forks} forks. No false alarms.` + (P.edges.size < ENTRIES ? " The remaining entries can't be reached from the function's first block (for example code after a call that never returns)." : ""), "ok");
+    }
     else log(s.flags ? "Run stopped by the checker." : `Run finished: ${s.blocks} blocks checked, no flag.`, s.flags ? "bad" : "ok");
   }
   counters();
@@ -662,25 +741,50 @@ function drawRates(st) {
   const order = ["weight", "burst", "subst", "skip", "random", "jump", "masked"];
   const rows = order.map((k) => {
     const s = st[k], p = 100 * s.detected / s.trials;
-    return { label: ATTACK_NAMES[k], v: p, text: (p === 100 ? "100" : p.toFixed(p === 0 ? 0 : 3)) + "%",
+    return { label: ATTACK_NAMES[k], v: p, text: p === 0 ? "0%" : fmtPct(p),
       tip: `<b>${ATTACK_NAMES[k]}</b><br>${s.detected.toLocaleString()} of ${s.trials.toLocaleString()} ${s.exhaustive ? "illegal block pairs (all of them)" : "simulated runs"} detected` };
   });
   hbars($("rates"), rows, { max: 100, tick: (v) => v + "%" });
   const t = st.weight.trials.toLocaleString();
-  $("ratesLead").textContent = `${t} simulated runs per fault type, each on a random execution path with the fault in one random block. Illegal jumps are counted over every pair of blocks that is not an edge of the graph. The project book reported only that faults were "always detected"; these are the numbers.`;
+  $("ratesLead").textContent = VIEW.original
+    ? `${t} simulated runs per fault type, each on a random execution path with the fault in one random block. Illegal jumps are counted over every pair of blocks that is not an edge of the graph. The project book reported only that faults were "always detected"; these are the numbers.`
+    : `${t} simulated faults per type in random blocks across every function of ${VIEW.key}. Illegal jumps are counted over every pair of blocks in the same function that is not an edge of its graph.`;
   $("ratesTable").innerHTML = `<thead><tr><th>Attack</th><th>Detected</th><th>Runs</th><th>Rate</th></tr></thead><tbody>` +
-    order.map((k) => { const s = st[k]; return `<tr><td>${ATTACK_NAMES[k]}</td><td>${s.detected}</td><td>${s.trials}${s.exhaustive ? " pairs" : ""}</td><td>${(100 * s.detected / s.trials).toFixed(2)}%</td></tr>`; }).join("") + "</tbody>";
+    order.map((k) => { const s = st[k]; return `<tr><td>${ATTACK_NAMES[k]}</td><td>${s.detected}</td><td>${s.trials}${s.exhaustive ? " pairs" : ""}</td><td>${s.detected === 0 ? "0%" : fmtPct(100 * s.detected / s.trials)}</td></tr>`; }).join("") + "</tbody>";
+}
+
+function drawOverview() {
+  if (!IDX) { $("ovLead").textContent = "Benchmark data is not available."; return; }
+  const P = IDX.programs;
+  const totJ = P.reduce((a, p) => [a[0] + p.jump[0], a[1] + p.jump[1]], [0, 0]);
+  const totF = P.reduce((a, p) => [a[0] + p.faultDetected, a[1] + p.faultRuns], [0, 0]);
+  const conf = P.filter((p) => p.conflicts);
+  const nConf = conf.reduce((a, p) => a + p.conflicts, 0);
+  const blocks = P.reduce((a, p) => a + p.blocks, 0);
+  $("ovLead").textContent = `The book measured basic blocks over 15 MiBench programs. Their files aren't in the repo, so these are recompiled from source with ${IDX.compiler.replace(/^arm-linux-gnueabihf-gcc\s*/, "GCC ").replace(/\(.*?\)\s*/, "")} and the same commands, then run through this repo's Python tools: ${blocks.toLocaleString()} blocks in total. Pick any of them in the Program menu at the top.`;
+  const rows = P.slice().sort((a, b) => b.avgBlockBits - a.avgBlockBits).map((p) => ({ label: p.program, v: p.avgBlockBits,
+    text: `${Math.round(p.avgBlockBits)} bits`, tip: `<b>${esc(p.program)}</b><br>${p.blocksBefore} blocks before splitting, ${p.blocks} after<br>${p.functions} functions` }));
+  const max = Math.max(...rows.map((r) => r.v));
+  hbars($("ovChart"), rows, { max: Math.ceil(max / 500) * 500, left: 130, tick: (v) => Math.round(v) });
+  $("ovTable").innerHTML = `<thead><tr><th>Program</th><th>Functions</th><th>Blocks</th><th>Avg block</th><th>Jumps caught</th></tr></thead><tbody>` +
+    P.map((p) => `<tr><td>${esc(p.program)}</td><td>${p.functions}</td><td>${p.blocks}</td><td>${Math.round(p.avgBlockBits)} bits</td><td>${fmtPct(100 * p.jump[0] / p.jump[1])}</td></tr>`).join("") + "</tbody>";
+  $("ovFind").innerHTML = [
+    `<b>Code faults are always caught.</b> ${totF[0].toLocaleString()} of ${totF[1].toLocaleString()} injected bit flips, bursts, substituted and skipped instructions were detected, in every program.`,
+    `<b>Large blocks get split a lot.</b> Straight-line code like blowfish's unrolled rounds averages thousands of bits per block, so splitting to 256 bits multiplies the number of stored signatures.`,
+    `<b>Some illegal jumps pass.</b> ${(totJ[1] - totJ[0]).toLocaleString()} of ${totJ[1].toLocaleString()} illegal jumps (${(100 * (totJ[1] - totJ[0]) / totJ[1]).toFixed(3)}%) were not caught. Both successors of a branch start from the same signature, so a jump from a block that may legally reach one of them into the other one looks legal. Mixing a per-block value into each entry signature would close this.`,
+    nConf ? `<b>A gap in the update scheme.</b> In ${nConf} place${nConf > 1 ? "s" : ""} (${conf.map((p) => esc(p.program) + ": " + p.conflictFunctions.map(esc).join(", ")).join("; ")}) a loop's exit block is also reached from elsewhere with a different signature. The update value is only applied on taken branches, so the fall-through path would raise a false alarm. Pick one of these functions and press Play to see it. An update value on the not-taken side as well would fix it, at 16 more bits for those blocks.` : "",
+  ].filter(Boolean).map((x) => `<li>${x}</li>`).join("");
 }
 
 function drawSizes() {
   const bins = [[1, 1, "1"], [2, 4, "2–4"], [5, 8, "5–8"], [9, 12, "9–12"], [13, 16, "13–16"], [17, 99, "17+"]];
   const count = (arr) => bins.map(([lo, hi]) => arr.filter((b) => b / 16 >= lo && b / 16 <= hi).length);
-  const before = count(D.sizesBefore), after = count(D.sizesAfter);
+  const before = count(VIEW.sizesBefore), after = count(VIEW.sizesAfter);
   const W = 520, H = 230, left = 34, bottom = 40, top = 22, max = Math.max(...before, ...after);
-  const ymax = Math.ceil(max / 5) * 5, y = (v) => H - bottom - (H - bottom - top) * v / ymax;
+  const step = max > 100 ? 100 : max > 40 ? 20 : 5, ymax = Math.ceil(max / step) * step, y = (v) => H - bottom - (H - bottom - top) * v / ymax;
   const gw = (W - left - 10) / bins.length, bw = Math.min(26, gw / 2 - 6);
   let s = "";
-  for (let v = 0; v <= ymax; v += 5) s += `<line class="grid" x1="${left}" x2="${W - 6}" y1="${y(v)}" y2="${y(v)}"/><text x="${left - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let v = 0; v <= ymax; v += step) s += `<line class="grid" x1="${left}" x2="${W - 6}" y1="${y(v)}" y2="${y(v)}"/><text x="${left - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
   bins.forEach((bn, i) => {
     const cx = left + gw * i + gw / 2;
     [[before[i], "var(--series-2)", -1, "before"], [after[i], "var(--series-1)", 1, "after"]].forEach(([v, c, side, name]) => {
@@ -691,8 +795,8 @@ function drawSizes() {
     s += `<text x="${cx}" y="${H - bottom + 16}" text-anchor="middle">${bn[2]}</text>`;
   });
   s += `<text x="${(W + left) / 2}" y="${H - 6}" text-anchor="middle">block length (16-bit words)</text>`;
-  s += `<rect x="${W - 190}" y="2" width="12" height="10" rx="2" fill="var(--series-2)"/><text x="${W - 174}" y="11">before (${D.sizesBefore.length})</text>`;
-  s += `<rect x="${W - 92}" y="2" width="12" height="10" rx="2" fill="var(--series-1)"/><text x="${W - 76}" y="11">after (${D.sizesAfter.length})</text>`;
+  s += `<rect x="${W - 190}" y="2" width="12" height="10" rx="2" fill="var(--series-2)"/><text x="${W - 174}" y="11">before (${VIEW.sizesBefore.length})</text>`;
+  s += `<rect x="${W - 92}" y="2" width="12" height="10" rx="2" fill="var(--series-1)"/><text x="${W - 76}" y="11">after (${VIEW.sizesAfter.length})</text>`;
   const svg = $("sizes"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
   svg.querySelectorAll(".sb").forEach((p) => { p.onmousemove = (e) => showTip(e, `${p.dataset.v} blocks of ${p.dataset.b} words, ${p.dataset.t} splitting`); p.onmouseleave = hideTip; });
   $("sizesTable").innerHTML = `<thead><tr><th>Words</th><th>Before</th><th>After</th></tr></thead><tbody>` + bins.map((bn, i) => `<tr><td>${bn[2]}</td><td>${before[i]}</td><td>${after[i]}</td></tr>`).join("") + "</tbody>";
@@ -704,7 +808,7 @@ function drawPoly() {
 }
 
 function drawMem() {
-  const m = D.memory;
+  const m = VIEW.memory;
   const saved = Math.round(100 * (1 - m.flexBits / m.fixedBits));
   hbars($("mem"), [
     { label: "Fixed: 40 bits per block", v: m.fixedBits, text: m.fixedBits.toLocaleString() + " bits", color: "var(--text-muted)",
