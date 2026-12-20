@@ -55,6 +55,7 @@ Final-project--CFI/
 The `docs/` folder holds a static dashboard for the SHA benchmark:
 
 - **Control-flow graph explorer:** all 48 basic blocks, with each block's instructions, entry signature, stored signature and update value.
+- **Play mode:** watch each instruction word reach the CPU and the checker in parallel. In "all flows" mode the run forks at every conditional branch and checks every legal path: 48 blocks and all 55 block entrances, with no false alarms. A fault can be injected into any block to see the flag raised.
 - **Attack lab:** inject a fault (bit flips, burst, substituted or skipped instruction, illegal jump, or a crafted multiple of g(x)) and watch the CRC checker recompute the signature word by word in the browser.
 - **Detection rates:** 20,000 simulated runs per fault type, plus every illegal jump between blocks.
 - **Design choices:** block sizes before and after splitting, the generator polynomial, and protected-memory cost.

@@ -71,17 +71,47 @@ section > .lead { color: var(--text-secondary); margin: 0 0 14px; max-width: 820
   color: var(--text-secondary); background: var(--surface-2); border-radius: 4px; padding: 1px 6px; margin-right: 6px; }
 .explorer { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 14px; align-items: start; }
 .cfgbox { max-height: 760px; overflow: auto; padding: 8px; }
-#cfg { display: block; width: 100%; height: auto; }
-#cfg .node rect { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; }
-#cfg .node.cond rect { stroke: var(--text-muted); stroke-dasharray: 3 2; }
-#cfg .node:hover rect { stroke: var(--series-1); }
-#cfg .node.sel rect { fill: var(--accent-soft); stroke: var(--series-1); stroke-width: 2; stroke-dasharray: none; }
-#cfg .node.nb rect { stroke: var(--series-1); }
-#cfg text { fill: var(--text-primary); font: 11px var(--mono); pointer-events: none; }
-#cfg text.dim { fill: var(--text-muted); }
-#cfg .edge { fill: none; stroke: var(--text-muted); stroke-width: 1.2; opacity: .55; }
-#cfg .edge.hot { stroke: var(--series-1); stroke-width: 2; opacity: 1; }
-#cfg .node { cursor: pointer; }
+.cfg { display: block; width: 100%; height: auto; }
+.cfg .node rect { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; }
+.cfg .node.cond rect { stroke: var(--text-muted); stroke-dasharray: 3 2; }
+.cfg .node:hover rect { stroke: var(--series-1); }
+.cfg .node.sel rect { fill: var(--accent-soft); stroke: var(--series-1); stroke-width: 2; stroke-dasharray: none; }
+.cfg .node.nb rect { stroke: var(--series-1); }
+.cfg text { fill: var(--text-primary); font: 11px var(--mono); pointer-events: none; }
+.cfg text.dim { fill: var(--text-muted); }
+.cfg .edge { fill: none; stroke: var(--text-muted); stroke-width: 1.2; opacity: .55; }
+.cfg .edge.hot { stroke: var(--series-1); stroke-width: 2; opacity: 1; }
+.cfg .node { cursor: pointer; }
+.cfg .node.run rect { fill: var(--series-2); stroke: var(--series-2); stroke-dasharray: none; }
+.cfg .node.run text { fill: #fff; }
+.cfg .node.ok rect { stroke: var(--good); stroke-width: 1.5; stroke-dasharray: none; }
+.cfg .node.bad rect { fill: var(--critical); stroke: var(--critical); }
+.cfg .node.bad text { fill: #fff; }
+.cfg .edge.done { stroke: var(--good); opacity: .9; stroke-width: 1.6; }
+.cfg .edge.now { stroke: var(--series-2); opacity: 1; stroke-width: 2.4; }
+.play { display: grid; grid-template-columns: minmax(260px, 330px) 1fr; gap: 14px; align-items: start; }
+.pipe { display: grid; grid-template-columns: 1fr 70px 1fr; grid-template-rows: auto auto; gap: 10px 0; align-items: center; margin: 4px 0 12px; }
+.stage { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-height: 76px; }
+.stage h4 { margin: 0 0 4px; font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+.stage .big { font: 600 18px var(--mono); }
+.stage .line { font: 12px var(--mono); color: var(--text-secondary); overflow-wrap: anywhere; }
+.mem { grid-row: 1 / span 2; }
+.wire { position: relative; height: 2px; background: var(--border); margin: 0 6px; }
+.wire::after { content: ""; position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--series-2); opacity: 0; }
+.wire.go::after { animation: zip var(--dur, .35s) linear; }
+@keyframes zip { 0% { left: 0; opacity: 1; } 100% { left: calc(100% - 10px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wire.go::after { animation: none; } }
+.flag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 5px; background: var(--surface-1); color: var(--text-muted); border: 1px solid var(--border); }
+.flag.ok { background: var(--good); color: #fff; border-color: var(--good); }
+.flag.bad { background: var(--critical); color: #fff; border-color: var(--critical); }
+.counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.counters div { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; }
+.counters b { display: block; font: 600 16px var(--mono); }
+.counters span { font-size: 12px; color: var(--text-secondary); }
+.log { max-height: 220px; overflow: auto; font: 12px var(--mono); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.log div { padding: 1px 0; }
+.log .ok { color: var(--good); } .log .bad { color: var(--critical); font-weight: 700; } .log .fk { color: var(--series-2); }
+input[type=range] { width: 120px; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 4px 8px; }
 .legend i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 5px;
   background: var(--surface-2); border: 1px solid var(--border); }
@@ -131,6 +161,9 @@ footer { margin-top: 44px; color: var(--text-muted); font-size: 13px; }
   .explorer, .grid2, .steps { grid-template-columns: 1fr; }
   .cfgbox { max-height: 460px; }
   .kv { grid-template-columns: repeat(2, 1fr); }
+  .play { grid-template-columns: 1fr; }
+  .counters { grid-template-columns: repeat(2, 1fr); }
+  .pipe { grid-template-columns: 1fr 34px 1fr; }
 }
 </style>
 </head>
@@ -175,9 +208,42 @@ footer { margin-top: 44px; color: var(--text-muted); font-size: 13px; }
   <div class="explorer">
     <div class="card cfgbox">
       <div class="legend"><span><i></i>Basic block</span><span><i class="c"></i>Ends in a conditional branch</span><span><i class="u"></i>Has an update value</span></div>
-      <svg id="cfg" role="img" aria-label="Control-flow graph of sha_transform"></svg>
+      <svg id="cfg" class="cfg" role="img" aria-label="Control-flow graph of sha_transform"></svg>
     </div>
     <div class="card" id="detail"></div>
+  </div>
+</section>
+
+<section>
+  <h2>Play: the checker running beside the CPU</h2>
+  <p class="lead">Each 16-bit word leaves instruction memory and reaches the CPU and the CCFI checker at the same time. The CPU executes it while the checker folds it into the running signature, then compares at the end of the block. In "all flows" mode the run forks at every conditional branch, so every legal path through the program gets checked once.</p>
+  <div class="play">
+    <div class="card cfgbox"><svg id="pcfg" class="cfg" role="img" aria-label="Control-flow graph with the current run highlighted"></svg></div>
+    <div class="card">
+      <div class="controls">
+        <label>Mode<select id="pMode"><option value="all">All flows (fork at each branch)</option><option value="one">One run (random branches)</option></select></label>
+        <label>Inject a fault<select id="pFault"><option value="0">None</option></select></label>
+        <label>Speed<input type="range" id="pSpeed" min="0" max="100" value="80"></label>
+        <button class="primary" id="pPlay">▶ Play</button>
+        <button id="pStep">Step</button>
+        <button id="pEnd">Finish</button>
+        <button id="pReset">Reset</button>
+      </div>
+      <div class="pipe">
+        <div class="stage mem"><h4>Instruction memory</h4><div class="big" id="pWord">----</div><div class="line" id="pAddr">ready</div></div>
+        <div class="wire" id="w1"></div>
+        <div class="stage"><h4>CPU executes</h4><div class="line" id="pAsm">waiting</div></div>
+        <div class="wire" id="w2"></div>
+        <div class="stage"><h4>CCFI checker</h4><div class="big" id="pSig">0000</div><div class="line" id="pChk">signature register</div><span class="flag" id="pFlag">idle</span></div>
+      </div>
+      <div class="counters">
+        <div><b id="cBlocks">0</b><span>blocks checked</span></div>
+        <div><b id="cWords">0</b><span>words checked</span></div>
+        <div><b id="cForks">0</b><span>flows forked / waiting</span></div>
+        <div><b id="cEdges">0</b><span>entries verified</span></div>
+      </div>
+      <div class="log" id="pLog" aria-live="polite"></div>
+    </div>
   </div>
 </section>
 
@@ -286,7 +352,7 @@ function init() {
     ["100%", "of faults up to 3 bits or a 16-bit burst detected"],
     [D.memory.flexBits + " bits", "protected memory, " + Math.round(saved) + "% less than fixed entries"],
   ].map(([v, l]) => `<div class="tile"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
-  drawCFG(); showBlock(1);
+  drawCFG($("cfg"), "ah", true); showBlock(1); initPlay();
   const opts = B.map((b) => `<option value="${b.num}">B${b.num}  ${esc(b.startBy || "(split)")}</option>`).join("");
   $("aBlock").innerHTML = opts; $("aFrom").innerHTML = opts;
   $("aType").onchange = () => { $("aFromWrap").style.display = $("aType").value === "jump" ? "" : "none"; if ($("aType").value === "jump") pickFrom(); };
@@ -296,9 +362,8 @@ function init() {
 }
 
 // ---------------------------------------------------------------- CFG
-function drawCFG() {
+function drawCFG(svg, mid, clickable) {
   const H = 24, W = 172, X = 6, top = 6, n = B.length;
-  const svg = $("cfg");
   const arcs = [];
   B.forEach((b) => {
     if (b.taken && b.taken !== b.num + 1) arcs.push({ from: b.num, to: b.taken });
@@ -316,7 +381,7 @@ function drawCFG() {
   const height = top * 2 + n * H;
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   const y = (k) => top + (k - 1) * H + H / 2;
-  let s = `<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="context-stroke"/></marker></defs>`;
+  let s = `<defs><marker id="${mid}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="context-stroke"/></marker></defs>`;
   // fall-through edges
   B.forEach((b) => {
     const ft = b.cond ? b.notTaken : (b.taken === b.num + 1 ? b.taken : null);
@@ -324,7 +389,7 @@ function drawCFG() {
   });
   arcs.forEach((a) => {
     const x0 = X + W, xl = X + W + 14 + a.lane * laneW;
-    s += `<path class="edge" data-a="${a.from}" data-b="${a.to}" marker-end="url(#ah)" d="M${x0},${y(a.from)} C${xl},${y(a.from)} ${xl},${y(a.from)} ${xl},${(y(a.from) + y(a.to)) / 2} S${xl},${y(a.to)} ${x0 + 2},${y(a.to)}"/>`;
+    s += `<path class="edge" data-a="${a.from}" data-b="${a.to}" marker-end="url(#${mid})" d="M${x0},${y(a.from)} C${xl},${y(a.from)} ${xl},${y(a.from)} ${xl},${(y(a.from) + y(a.to)) / 2} S${xl},${y(a.to)} ${x0 + 2},${y(a.to)}"/>`;
   });
   B.forEach((b) => {
     const lbl = b.startBy ? b.startBy.replace(/^(ble|beq|b)->/, "") : "";
@@ -337,6 +402,7 @@ function drawCFG() {
     </g>`;
   });
   svg.innerHTML = s;
+  if (!clickable) return;
   svg.querySelectorAll(".node").forEach((g) => {
     const k = +g.dataset.n;
     g.onclick = () => showBlock(k, true);
@@ -370,6 +436,132 @@ function showBlock(k, fromUser) {
     </tbody></table></div>`;
   if (fromUser) { $("aBlock").value = k; }
 }
+
+// ---------------------------------------------------------------- play
+// ENGINE START
+function createEngine(B, mode, faultBlock, rand) {
+  const verified = new Set(), edges = new Set(), stack = [];
+  const st = { blocks: 0, words: 0, forks: 0, flags: 0, done: false };
+  let cur = { bb: 1, i: 0, sig: 0, entry: 0 };
+  verified.add("1:0"); edges.add("0>1");
+  function nextRun() { cur = stack.length ? stack.pop() : null; if (!cur) st.done = true; }
+  function step() {
+    if (st.done) return { kind: "done" };
+    const b = B[cur.bb - 1], words = b.words;
+    if (cur.i < words.length) {
+      let w = parseInt(words[cur.i], 16);
+      const faulty = faultBlock === cur.bb && cur.i === 0;
+      if (faulty) w ^= 0x0101;
+      cur.sig = crcStep(cur.sig, w); st.words++;
+      const ev = { kind: "word", bb: cur.bb, i: cur.i, n: words.length, word: w, faulty, sig: cur.sig, expected: b.sig };
+      cur.i++; return ev;
+    }
+    const expected = parseInt(b.sig, 16), ok = cur.sig === expected;
+    st.blocks++;
+    if (!ok) {
+      st.flags++; const ev = { kind: "flag", bb: cur.bb, sig: cur.sig, expected: b.sig, waiting: stack.length };
+      if (mode === "one") st.done = true; else nextRun();
+      return ev;
+    }
+    let succ;
+    if (mode === "one") succ = b.cond ? [rand() > 0.5 ? b.taken : b.notTaken] : [b.taken];
+    else succ = b.cond ? [b.taken, b.notTaken] : [b.taken];
+    succ = succ.filter((x) => x);
+    const outs = [];
+    for (const nb of succ) {
+      const viaTaken = nb === b.taken;
+      const entry = viaTaken ? (cur.sig ^ parseInt(b.upd, 16)) : cur.sig;
+      edges.add(b.num + ">" + nb);
+      const key = nb + ":" + entry;
+      if (mode === "all" && verified.has(key)) { outs.push({ nb, viaTaken, entry, merged: true }); continue; }
+      verified.add(key);
+      outs.push({ nb, viaTaken, entry, merged: false });
+      stack.push({ bb: nb, i: 0, sig: entry, entry });
+    }
+    if (mode === "all" && b.cond) st.forks++;
+    const ev = { kind: "check", bb: b.num, sig: cur.sig, expected: b.sig, outs, cond: b.cond, upd: b.upd };
+    nextRun();
+    ev.waiting = stack.length;
+    return ev;
+  }
+  return { step, st, edges, verified, get cur() { return cur; }, get waiting() { return stack.length; } };
+}
+// ENGINE END
+
+let P = null, timer = null;
+const wordInfo = {};
+function initPlay() {
+  drawCFG($("pcfg"), "ahp", false);
+  B.forEach((b) => {
+    const m = [];
+    b.insts.forEach((ins) => { const i = ins.addr / 2 + 1 - b.start; for (let h = 0; h < ins.halfwords; h++) m[i + h] = { ...ins, half: h + 1 }; });
+    wordInfo[b.num] = m;
+  });
+  $("pFault").innerHTML = `<option value="0">None</option>` + B.map((b) => `<option value="${b.num}">Flip 2 bits in B${b.num}</option>`).join("");
+  $("pPlay").onclick = () => (timer ? pause() : play());
+  $("pStep").onclick = () => { pause(); if (!P) resetPlay(); tickOnce(); };
+  $("pReset").onclick = () => { pause(); resetPlay(); };
+  $("pEnd").onclick = () => { pause(); if (!P || P.st.done) resetPlay(); let k = 0; while (!P.st.done && k++ < 200000) tickOnce(); };
+  $("pMode").onchange = $("pFault").onchange = () => { pause(); resetPlay(); };
+  resetPlay();
+}
+function resetPlay() {
+  P = createEngine(B, $("pMode").value, +$("pFault").value, Math.random);
+  document.querySelectorAll("#pcfg .node").forEach((g) => g.classList.remove("run", "ok", "bad"));
+  document.querySelectorAll("#pcfg .edge").forEach((e) => e.classList.remove("done", "now"));
+  $("pLog").innerHTML = ""; $("pWord").textContent = "----"; $("pAddr").textContent = "ready";
+  $("pAsm").textContent = "waiting"; $("pSig").textContent = "0000"; $("pChk").textContent = "signature register";
+  setFlag("", "idle"); counters(); $("pPlay").textContent = "▶ Play";
+  log(`Start at B1 with signature 0000. Mode: ${$("pMode").value === "all" ? "every flow" : "one random run"}.`);
+}
+function delay() { const v = +$("pSpeed").value; return Math.round(900 - v * 8.6); }
+function play() { if (!P || P.st.done) resetPlay(); $("pPlay").textContent = "❚❚ Pause"; const go = () => { const n = +$("pSpeed").value > 90 ? 4 : 1; for (let k = 0; k < n && timer !== null; k++) tickOnce(); if (timer !== null) timer = setTimeout(go, delay()); }; timer = 0; go(); }
+function pause() { if (timer) clearTimeout(timer); timer = null; $("pPlay").textContent = "▶ Play"; }
+function setFlag(cls, txt) { const f = $("pFlag"); f.className = "flag" + (cls ? " " + cls : ""); f.textContent = txt; }
+function log(html, cls) { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; const L = $("pLog"); L.appendChild(d); L.scrollTop = L.scrollHeight; }
+function node(bb) { return document.querySelector(`#pcfg .node[data-n="${bb}"]`); }
+function edge(a, b) { return document.querySelector(`#pcfg .edge[data-a="${a}"][data-b="${b}"]`); }
+function counters() { const s = P.st; $("cBlocks").textContent = s.blocks; $("cWords").textContent = s.words; $("cForks").textContent = `${s.forks} / ${P.waiting}`; $("cEdges").textContent = `${P.edges.size} / 55`; }
+function pulse(id) { const w = $(id); w.style.setProperty("--dur", Math.min(delay(), 400) / 1000 + "s"); w.classList.remove("go"); void w.offsetWidth; w.classList.add("go"); }
+function tickOnce() {
+  const ev = P.step();
+  document.querySelectorAll("#pcfg .edge.now").forEach((e) => e.classList.remove("now"));
+  if (ev.kind === "word") {
+    document.querySelectorAll("#pcfg .node.run").forEach((g) => g.classList.remove("run"));
+    node(ev.bb).classList.add("run");
+    if (ev.i === 0) scrollInto(node(ev.bb));
+    const wi = wordInfo[ev.bb][ev.i] || {};
+    $("pWord").textContent = hex4(ev.word);
+    $("pAddr").textContent = `B${ev.bb} · word ${ev.i + 1}/${ev.n}` + (wi.addr !== undefined ? ` · addr 0x${(wi.addr + 2 * (wi.half - 1)).toString(16)}` : "") + (ev.faulty ? " · tampered" : "");
+    $("pAsm").textContent = wi.asm ? (wi.half === 2 ? `(second half) ${wi.asm}` : wi.asm) : "";
+    $("pSig").textContent = hex4(ev.sig);
+    $("pChk").textContent = `word ${ev.i + 1}/${ev.n} · stored ${ev.expected}`;
+    setFlag("", "running"); pulse("w1"); pulse("w2");
+  } else if (ev.kind === "flag") {
+    node(ev.bb).classList.remove("run"); node(ev.bb).classList.add("bad");
+    setFlag("bad", "✗ FLAG to CPU");
+    log(`B${ev.bb}: computed ${hex4(ev.sig)} ≠ stored ${ev.expected}. Flag raised, this flow is blocked.`, "bad");
+  } else if (ev.kind === "check") {
+    node(ev.bb).classList.remove("run"); node(ev.bb).classList.add("ok");
+    setFlag("ok", "✓ match");
+    const parts = ev.outs.map((o) => {
+      const e = edge(ev.bb, o.nb); if (e) { e.classList.add("done", "now"); }
+      const how = ev.cond ? (o.viaTaken ? "taken" : "not taken") : "next";
+      const upd = o.viaTaken && ev.upd !== "0000" ? `, XOR update ${ev.upd}` : "";
+      return `B${o.nb} (${how}${upd}${o.merged ? ", already verified, flows merge" : ""})`;
+    });
+    const fork = ev.cond && $("pMode").value === "all";
+    log(`B${ev.bb} ✓ ${ev.expected}` + (parts.length ? (fork ? ` · fork → ` : ` → `) + parts.join(", ") : " · end of function"), fork ? "fk" : "ok");
+  } else if (ev.kind === "done") { pause(); }
+  if (P.st.done && ev.kind !== "done") {
+    pause();
+    const s = P.st;
+    if ($("pMode").value === "all") log(s.flags ? `Done. The fault was caught; ${P.edges.size} of 55 entries were reached before and around it.` : `Done. Every flow checked: ${s.blocks} blocks, all ${P.edges.size} entries (54 edges plus the function entry), ${s.forks} forks. No false alarms.`, s.flags ? "bad" : "ok");
+    else log(s.flags ? "Run stopped by the checker." : `Run finished: ${s.blocks} blocks checked, no flag.`, s.flags ? "bad" : "ok");
+  }
+  counters();
+}
+function scrollInto(el) { const box = el.closest(".cfgbox"), r = el.getBoundingClientRect(), br = box.getBoundingClientRect(); if (r.top < br.top + 20 || r.bottom > br.bottom - 20) box.scrollTop += r.top - br.top - box.clientHeight / 2; }
 
 // ---------------------------------------------------------------- attack lab
 const rnd = (n) => Math.floor(Math.random() * n);
