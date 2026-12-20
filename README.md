@@ -17,7 +17,7 @@
 - Add-on implementation — does not require modifying the target application's source code
 - Architecture-agnostic design for easy porting
 - Implemented in Python and MATLAB for analysis and simulation
-- Validated on an embedded target platform using Assembly
+- Validated in simulation (ARMv7 on QEMU)
 - Based on published academic research (see project book)
 
 ---
