@@ -38,12 +38,32 @@
 Final-project--CFI/
 ├── Python_code/                          # Main CCFI implementation in Python
 ├── matlab/                               # MATLAB simulation and analysis scripts
+├── tools/                                # Python port of the MATLAB model, builds dashboard data
+├── docs/                                 # Interactive dashboard (static page + data.json)
 ├── MATLAB.zip                            # Compressed MATLAB workspace
 ├── README.md                             # This file
 ├── Midterm Presentation - Code and       # Mid-project academic presentation
 │   Control Flow Integrity.pptx
 └── Project Book_Avihay Grigiac          # Full project book (background,
     and Itai Riven.pdf                    # design, results)
+```
+
+---
+
+## 📊 Interactive Dashboard
+
+The `docs/` folder holds a static dashboard for the SHA benchmark:
+
+- **Control-flow graph explorer:** all 48 basic blocks, with each block's instructions, entry signature, stored signature and update value.
+- **Attack lab:** inject a fault (bit flips, burst, substituted or skipped instruction, illegal jump, or a crafted multiple of g(x)) and watch the CRC checker recompute the signature word by word in the browser.
+- **Detection rates:** 20,000 simulated runs per fault type, plus every illegal jump between blocks.
+- **Design choices:** block sizes before and after splitting, the generator polynomial, and protected-memory cost.
+
+The data is rebuilt by `tools/`, a Python port of the MATLAB signature, simulator and attacker code. It checks every signature and update value against `matlab/part1_compile/sha_flow_compiled.csv` before writing anything.
+
+```bash
+python3 tools/build_data.py . docs/data.json   # rebuild the data
+python3 -m http.server -d docs 8000            # open http://localhost:8000
 ```
 
 ---
